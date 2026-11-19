@@ -33,8 +33,10 @@ public interface ApiFikon {
     @POST("/api-app/v1/login")
     Call<UsuarioResponse> efetuarLogin(@Body DadosLogin body);
 
+    /** classe: chave da classe de Clientes onde procurar (fixa: FikonApiClient.CLASSE_CLIENTE). */
     @GET("/api-app/v1/cliente")
     Call<FikonClienteResponse> consultarCliente(
+            @Query("classe") String classe,
             @Query("cpfCnpj") String cpfCnpj,
             @Header("Authorization") String authorization);
 

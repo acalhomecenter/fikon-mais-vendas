@@ -108,6 +108,13 @@ public class ClienteHelper  {
 
 
     public List<Cliente> ConsultarClientesNome(String nomeCli) throws IOException, XmlPullParserException, ParseException {
+        if (fikonContext != null) {
+            // A Fikon não busca por nome: o GET cliente procura por CPF/CNPJ e por código
+            // (ex.: C100004). O texto digitado vai como código; nome sem código não encontra.
+            List<Cliente> clientes = FikonApiClient.consultarClientes(fikonContext, nomeCli == null ? "" : nomeCli.trim());
+            return clientes == null ? new java.util.ArrayList<Cliente>() : clientes;
+        }
+
 
         final ApiGemco service = retrofit.create(ApiGemco.class);
 
@@ -132,6 +139,11 @@ public class ClienteHelper  {
     }
 
     public List<Cliente> ConsultarClientesCodvendr(int codcli, String natjur, String situacao) throws IOException, XmlPullParserException, ParseException {
+        if (fikonContext != null) {
+            // Carteira do consultor ainda não tem rota na Fikon.
+            return new java.util.ArrayList<>();
+        }
+
 
         final ApiGemco service = retrofit.create(ApiGemco.class);
 

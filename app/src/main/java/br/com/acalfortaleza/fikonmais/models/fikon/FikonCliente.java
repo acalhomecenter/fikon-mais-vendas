@@ -332,6 +332,31 @@ public class FikonCliente implements Serializable {
         this.enderecosAdicionais = enderecosAdicionais;
     }
 
+    // ----- Campos planos que POST/PUT cliente esperam (no GET vêm em "pessoal"/"fiscal") -----
+    @SerializedName("nascimento")
+    private String nascimentoFikon;
+    @SerializedName("sexo")
+    private String sexoFikon;
+    @SerializedName("rg")
+    private String rgFikon;
+    @SerializedName("emissorRg")
+    private String emissorRgFikon;
+    @SerializedName("inscEstadual")
+    private String inscEstadualFikon;
+
+    public String getClasse() { return classe; }
+    public String getRazaoSocial() { return razaoSocial; }
+    public void setRazaoSocial(String razaoSocial) { this.razaoSocial = razaoSocial; }
+    public String getVendedor() { return vendedor; }
+    public String getEmailBoleto() { return emailBoleto; }
+    public Fiscal getFiscal() { return fiscal; }
+    public Pessoal getPessoal() { return pessoal; }
+    public void setNascimentoFikon(String nascimento) { this.nascimentoFikon = nascimento; }
+    public void setSexoFikon(String sexo) { this.sexoFikon = sexo; }
+    public void setRgFikon(String rg) { this.rgFikon = rg; }
+    public void setEmissorRgFikon(String emissorRg) { this.emissorRgFikon = emissorRg; }
+    public void setInscEstadualFikon(String inscEstadual) { this.inscEstadualFikon = inscEstadual; }
+
     public static class Fiscal implements Serializable {
         public String inscMunicipal;
         public String compFiscal;

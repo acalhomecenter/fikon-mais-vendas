@@ -39,6 +39,8 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public final class FikonApiClient {
+    /** Classe Clientes (-2007889000): a consulta de cliente sempre procura nela. */
+    public static final String CLASSE_CLIENTE = "-2007889000";
     public static final String DEFAULT_BASE_URL = "https://dfikon.fikon.com.br/";
     private static final String PREFERENCES_NAME = "usuario.salvo";
     private static final String KEY_TOKEN = "token";
@@ -169,7 +171,7 @@ public final class FikonApiClient {
 
         try {
             Response<FikonClienteResponse> response = createApi(getBaseUrl(context))
-                    .consultarCliente(cpfCnpj, authorization)
+                    .consultarCliente(CLASSE_CLIENTE, cpfCnpj, authorization)
                     .execute();
             FikonClienteResponse body = response.body();
             if (!response.isSuccessful() || body == null || !body.isSucesso()
@@ -293,7 +295,7 @@ public final class FikonApiClient {
             return null;
         }
         Response<FikonClienteResponse> response =
-                api.consultarCliente(documento, authorization).execute();
+                api.consultarCliente(CLASSE_CLIENTE, documento, authorization).execute();
         FikonClienteResponse body = response.body();
         if (!response.isSuccessful() || body == null || body.getDados() == null) {
             if (response.code() != 404) {
@@ -419,10 +421,27 @@ public final class FikonApiClient {
     }
 
     /** "(62) 97777-0000" -> {"62", "977770000"}. */
-    private static String[] splitPhone(String phone) {
-        String digits = onlyDigits(phone);
+    /**
+     * Separa DDD e número. Aceita "(62) 97777-0000", "62977770000", "+55 62 ...",
+     * e o formato com 0 de longa distância e número antigo: "085 4932016" -> {"85", "4932016"}.
+     */
+    static String[] splitPhone(String phone) {
+        if (phone == null) {
+            return new String[]{"", ""};
+        }
+        String raw = phone.trim();
+        // DDD marcado por parênteses ou separador: "(85)...", "085 ...", "85-..."
+        java.util.regex.Matcher marcado = java.util.regex.Pattern
+                .compile("^\\+?(?:55\\s*)?\\(?0?(\\d{2})\\)?[\\s.-]+(.*)$").matcher(raw);
+        if (marcado.matches() && onlyDigits(marcado.group(2)).length() >= 7) {
+            return new String[]{marcado.group(1), onlyDigits(marcado.group(2))};
+        }
+        String digits = onlyDigits(raw);
         if (digits.startsWith("55") && digits.length() > 11) {
             digits = digits.substring(2);
+        }
+        while (digits.startsWith("0") && digits.length() > 10) {
+            digits = digits.substring(1); // 0 de longa distância
         }
         if (digits.length() >= 10) {
             return new String[]{digits.substring(0, 2), digits.substring(2)};
@@ -573,6 +592,10 @@ public final class FikonApiClient {
         return value == null ? "" : value.replaceAll("\\D", "");
     }
 
+    /**
+     * Cliente da Fikon (GET cliente) -> modelo das telas.
+     * As telas chamam equals()/length() direto nos textos, então nada fica null.
+     */
     private static Cliente mapCliente(FikonCliente source) {
         Cliente cliente = new Cliente();
         cliente.setFikonMetadata(source);
@@ -585,35 +608,67 @@ public final class FikonApiClient {
                         && !codigoNumerico.isEmpty()
                         ? Integer.parseInt(codigoNumerico) : source.getChave();
         cliente.setCodcli(codcli);
-        cliente.setSitcred("");
         cliente.setDigcli(source.getDigcli());
-        cliente.setCgccpf(source.getCpfcnpj());
-        cliente.setNomcli(source.getNome());
-        // A Fikon não manda natureza jurídica; as telas fazem getNatjur().equals(...).
-        String natjur = source.getNatjur();
-        if (isBlank(natjur)) {
-            natjur = onlyDigits(source.getCpfcnpj()).length() == 14 ? "J" : "F";
-        }
-        cliente.setNatjur(natjur);
-        cliente.setContatos(new ArrayList<Contato>());
-        cliente.setTpinsc(source.getTpinsc());
-        cliente.setInscr(source.getInscr());
-        cliente.setFantasia(source.getFantasia());
-        cliente.setEmail(source.getEmail());
-        cliente.setDdd(source.getDdd());
-        cliente.setFone(source.getFone());
-        cliente.setDddFone1(source.getDddFone1());
-        cliente.setFone1(source.getFone1());
-        cliente.setDddFone2(source.getDddFone2());
-        cliente.setFone2(source.getFone2());
-        cliente.setDddCelular(source.getDddCelular());
-        cliente.setCelular(source.getCelular());
-        cliente.setObs(source.getObservacao());
-        cliente.setDtnasc(source.getDtnasc());
-        cliente.setSexo(source.getSexo());
-        cliente.setFilialCadastro(source.getFilialCadastro());
-        cliente.setConsultor(source.getConsultor());
+        cliente.setSitcred("");
         cliente.setTipo(firstNonEmpty(source.getTipo(), "CADASTRADO"));
+        cliente.setContatos(new ArrayList<Contato>());
+
+        String documento = onlyDigits(source.getCpfcnpj());
+        cliente.setCgccpf(documento);
+        cliente.setNomcli(texto(source.getNome()));
+        cliente.setNatjur(naturezaJuridica(source, documento));
+        cliente.setEmail(texto(source.getEmail()));
+        cliente.setObs(texto(source.getObservacao()));
+        cliente.setConsultor(texto(source.getVendedor()));
+        cliente.setFilialCadastro(texto(source.getFilialCadastro()));
+
+        // Pessoa jurídica: "razaoSocial" da Fikon é o Apelido (nome fantasia).
+        cliente.setFantasia(texto(firstNonEmpty(source.getRazaoSocial(), source.getFantasia())));
+        FikonCliente.Fiscal fiscal = source.getFiscal();
+        String inscricao = fiscal == null ? null : fiscal.inscEstadual;
+        cliente.setInscr(texto(firstNonEmpty(inscricao, source.getInscr())));
+        cliente.setTpinsc(texto(source.getTpinsc()));
+
+        // Pessoa física: nascimento (AAAA-MM-DD na Fikon, dd/MM/aaaa na tela), sexo e RG.
+        FikonCliente.Pessoal pessoal = source.getPessoal();
+        cliente.setDtnasc(dataParaTela(pessoal == null ? null : pessoal.nascimento));
+        cliente.setSexo(texto(pessoal == null ? null : pessoal.sexo));
+        cliente.setNumdoc(texto(pessoal == null ? null : pessoal.rg));
+        cliente.setEmissor(texto(pessoal == null ? null : pessoal.emissorRg));
+        cliente.setUfEmissor("");
+        cliente.setCargo("");
+        cliente.setProfissao("");
+        cliente.setNaturalidade(texto(pessoal == null ? null : pessoal.naturalidade));
+        cliente.setUfnatural("");
+
+        // Campos do endpoint antigo que a Fikon não devolve (histórico de compras, datas de
+        // cadastro e crédito). A lista de clientes chama equals()/format() neles direto:
+        // vazio/zero mantém a tela funcionando e ela só não mostra essas linhas.
+        cliente.setDtCadast("");
+        cliente.setDtAtuCad("");
+        cliente.setDtUltmComp("");
+        cliente.setDtUltAltCre("");
+        cliente.setDtMaiorCompra("");
+        cliente.setQtCompras(0);
+        cliente.setVlLimCre(0d);
+        cliente.setVlTotCompra(0d);
+        cliente.setVlMaiorCompra(0d);
+        cliente.setVlUltCompra(0d);
+        cliente.setSaldo(0d);
+
+        // Telefones: "fone" vai no telefone fixo (DddFone1/Fone1) e "celular" no celular
+        // principal da tela (DddCelular/Celular). Ex.: "085 4932016" -> 85 / 4932016.
+        String[] fone = splitPhone(source.getFone());
+        cliente.setDddFone1(fone[0]);
+        cliente.setFone1(fone[1]);
+        String[] celular = splitPhone(source.getCelular());
+        cliente.setDddCelular(celular[0]);
+        cliente.setCelular(celular[1]);
+        cliente.setDddFone2("");
+        cliente.setFone2("");
+        cliente.setDdd(fone[0]);
+        cliente.setFone(fone[1]);
+
         if (!isBlank(source.getSegmento())) {
             Segmento segmento = new Segmento();
             try {
@@ -623,42 +678,85 @@ public final class FikonApiClient {
             }
             cliente.setSegmento(segmento);
         }
+
+        // "enderecosAdicionais" repete o endereço principal: não duplica na lista.
         List<Enderecos> addresses = new ArrayList<>();
-        Enderecos mainAddress = mapEndereco(source.getEnderecoPrincipal());
+        FikonEndereco principal = source.getEnderecoPrincipal();
+        String tipoPrincipal = "J".equals(cliente.getNatjur()) ? "C" : "R";
+        Enderecos mainAddress = mapEndereco(principal, tipoPrincipal);
         if (mainAddress != null) {
             addresses.add(mainAddress);
         }
         if (source.getEnderecosAdicionais() != null) {
             for (FikonEndereco address : source.getEnderecosAdicionais()) {
-                Enderecos mappedAddress = mapEndereco(address);
+                if (address == null || mesmoEndereco(address, principal)) {
+                    continue;
+                }
+                Enderecos mappedAddress = mapEndereco(address,
+                        address.isEntrega() ? "E" : tipoPrincipal);
                 if (mappedAddress != null) {
                     addresses.add(mappedAddress);
                 }
             }
         }
-        if (!addresses.isEmpty()) {
-            cliente.setEnderecos(addresses);
+        // Lista sempre presente (várias telas fazem getEnderecos().size()) e com código
+        // de endereço > 0, que a lista usa para mostrar o detalhe dos endereços.
+        for (int i = 0; i < addresses.size(); i++) {
+            Enderecos endereco = addresses.get(i);
+            Integer chave = endereco.getFikonMetadata() == null
+                    ? null : endereco.getFikonMetadata().getChave();
+            endereco.setCodend(chave != null && chave > 0 ? chave : i + 1);
+            endereco.setCodcli(codcli);
         }
+        cliente.setEnderecos(addresses);
+        cliente.setQtdendereco(addresses.size());
         return cliente;
     }
 
-    private static Enderecos mapEndereco(FikonEndereco source) {
+    /** "Pessoa Fisica"/"Pessoa Juridica" pela classe; sem classe, pelo tamanho do documento. */
+    private static String naturezaJuridica(FikonCliente source, String documento) {
+        if (!isBlank(source.getNatjur())) {
+            return source.getNatjur();
+        }
+        String classe = source.getClasse() == null ? ""
+                : java.text.Normalizer.normalize(source.getClasse(), java.text.Normalizer.Form.NFD)
+                        .replaceAll("\\p{M}", "").toUpperCase(java.util.Locale.ROOT);
+        if (classe.contains("JURIDIC")) {
+            return "J";
+        }
+        if (classe.contains("FISIC")) {
+            return "F";
+        }
+        return documento.length() == 14 ? "J" : "F";
+    }
+
+    private static boolean mesmoEndereco(FikonEndereco a, FikonEndereco b) {
+        return b != null
+                && onlyDigits(a.getCep()).equals(onlyDigits(b.getCep()))
+                && texto(a.getNumero()).trim().equalsIgnoreCase(texto(b.getNumero()).trim());
+    }
+
+    /** tipo: R (residencial), C (comercial) ou E (entrega), como a lista de endereços espera. */
+    private static Enderecos mapEndereco(FikonEndereco source, String tipo) {
         if (source == null) {
             return null;
         }
         Enderecos endereco = new Enderecos();
         endereco.setFikonMetadata(source);
-        endereco.setCep(source.getCep());
-        endereco.setEnder(source.getLogradouro());
-        endereco.setNumero(source.getNumero());
-        endereco.setBairro(source.getBairro());
-        endereco.setCidade(source.getCidade());
-        endereco.setUf(source.getUf());
-        endereco.setComplemento(source.getComplemento());
-        endereco.setReferencia(source.getPontoRefer());
+        endereco.setCep(onlyDigits(source.getCep()));
+        endereco.setCodlograd(texto(source.getTipoLogradouro()));
+        endereco.setEnder(texto(source.getLogradouro()));
+        endereco.setNumero(texto(source.getNumero()));
+        endereco.setBairro(texto(source.getBairro()));
+        endereco.setCidade(texto(source.getCidade()));
+        endereco.setUf(texto(UfHelper.sigla(source.getUf())));
+        endereco.setComplemento(texto(source.getComplemento()));
+        endereco.setReferencia(texto(source.getPontoRefer()));
+        endereco.setTpender(tipo);
         return endereco;
     }
 
+    /** Modelo das telas -> corpo de POST/PUT cliente (campos planos da documentação). */
     private static FikonCliente toFikonCliente(Cliente source) {
         FikonCliente target = source.getFikonMetadata();
         if (target == null) {
@@ -671,9 +769,12 @@ public final class FikonApiClient {
         target.setInscr(source.getInscr());
         target.setFantasia(source.getFantasia());
         target.setEmail(source.getEmail());
-        target.setFone(firstNonEmpty(source.getFone(), source.getFone1()));
-        target.setCelular(firstNonEmpty(source.getCelular(), source.getFone2()));
         target.setObservacao(source.getObs());
+        target.setFone(formatPhone(firstNonEmpty(source.getDddFone1(), source.getDdd()),
+                firstNonEmpty(source.getFone1(), source.getFone())));
+        String celular = formatPhone(source.getDddCelular(), source.getCelular());
+        target.setCelular(celular != null ? celular
+                : formatPhone(source.getDddFone2(), source.getFone2()));
         target.setDdd(source.getDdd());
         target.setDddFone1(source.getDddFone1());
         target.setFone1(source.getFone1());
@@ -686,6 +787,15 @@ public final class FikonApiClient {
         target.setConsultor(source.getConsultor());
         target.setTipo(source.getTipo());
         target.setVendedor(source.getConsultor());
+        if ("J".equals(source.getNatjur())) {
+            target.setRazaoSocial(source.getFantasia());
+            target.setInscEstadualFikon(source.getInscr());
+        } else {
+            target.setNascimentoFikon(dataParaApi(source.getDtnasc()));
+            target.setSexoFikon(isBlank(source.getSexo()) ? null : source.getSexo());
+            target.setRgFikon(isBlank(source.getNumdoc()) ? null : source.getNumdoc());
+            target.setEmissorRgFikon(isBlank(source.getEmissor()) ? null : source.getEmissor());
+        }
         if (source.getSegmento() != null && source.getSegmento().getId() > 0) {
             target.setSegmento(String.valueOf(source.getSegmento().getId()));
         }
@@ -699,7 +809,9 @@ public final class FikonApiClient {
                 FikonEndereco previous = target.getEnderecosAdicionais() != null
                         && target.getEnderecosAdicionais().size() >= i
                         ? target.getEnderecosAdicionais().get(i - 1) : null;
-                additionalAddresses.add(toFikonEndereco(addresses.get(i), previous));
+                FikonEndereco adicional = toFikonEndereco(addresses.get(i), previous);
+                adicional.setEntrega("E".equals(addresses.get(i).getTpender()));
+                additionalAddresses.add(adicional);
             }
             target.setEnderecosAdicionais(additionalAddresses);
         }
@@ -713,6 +825,7 @@ public final class FikonApiClient {
             target = new FikonEndereco();
         }
         target.setCep(source.getCep());
+        target.setTipoLogradouro(source.getCodlograd());
         target.setLogradouro(source.getEnder());
         target.setNumero(source.getNumero());
         target.setBairro(source.getBairro());
@@ -721,6 +834,33 @@ public final class FikonApiClient {
         target.setComplemento(source.getComplemento());
         target.setPontoRefer(source.getReferencia());
         return target;
+    }
+
+    /** "1985-04-12" -> "12/04/1985"; vazio ou null -> "". */
+    private static String dataParaTela(String data) {
+        if (isBlank(data)) {
+            return "";
+        }
+        if (data.length() < 10 || data.charAt(4) != '-') {
+            return data;
+        }
+        return data.substring(8, 10) + "/" + data.substring(5, 7) + "/" + data.substring(0, 4);
+    }
+
+    /** "12/04/1985" -> "1985-04-12"; outro formato ou vazio -> null (não envia). */
+    private static String dataParaApi(String data) {
+        if (isBlank(data)) {
+            return null;
+        }
+        String valor = data.trim();
+        if (valor.matches("\\d{2}/\\d{2}/\\d{4}")) {
+            return valor.substring(6, 10) + "-" + valor.substring(3, 5) + "-" + valor.substring(0, 2);
+        }
+        return valor.matches("\\d{4}-\\d{2}-\\d{2}.*") ? valor.substring(0, 10) : null;
+    }
+
+    private static String texto(String value) {
+        return value == null ? "" : value;
     }
 
     private static ProdutoGemco mapProduto(Context context, FikonProduto source) {

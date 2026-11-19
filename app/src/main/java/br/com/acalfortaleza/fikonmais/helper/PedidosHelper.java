@@ -974,6 +974,12 @@ public class PedidosHelper {
 
 
     public Cliente GetClientePedidos( String cccpf, int codfil, String cpfconsultor) throws IOException, XmlPullParserException, ParseException {
+        if (FikonVendasClient.ativo()) {
+            List<Cliente> clientes = FikonApiClient.consultarClientes(
+                    br.com.acalfortaleza.fikonmais.FikonApp.context(), cccpf);
+            return clientes == null || clientes.isEmpty() ? null : clientes.get(0);
+        }
+
 
         final ApiGemco service = retrofit.create(ApiGemco.class);
 
