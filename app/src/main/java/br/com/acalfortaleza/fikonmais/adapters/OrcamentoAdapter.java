@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 
 import br.com.acalfortaleza.fikonmais.R;
+import br.com.acalfortaleza.fikonmais.helper.UiFormat;
 import br.com.acalfortaleza.fikonmais.dao.OrcamentoAlteradoDao;
 import br.com.acalfortaleza.fikonmais.helper.LoginHelper;
 import br.com.acalfortaleza.fikonmais.helper.OrcamentoHelper;
@@ -114,16 +115,15 @@ public class OrcamentoAdapter extends RecyclerView.Adapter<OrcamentoAdapter.View
         holder.txt_Cliente.setText(orcamento.getCliente().getNomcli());
         holder.txt_consultor.setText("Consultor: " + orcamento.getConsultor());
 
-        if (orcamento.getCliente().getNatjur().equals("F")) {
-            holder.img_cliente.setImageResource(R.drawable.ic_pessoaf);
-            holder.txt_Cpf.setText("Cpf: " + orcamento.getCliente().getCgccpf().substring(0, 3) + "." + orcamento.getCliente().getCgccpf().substring(3, 6) + "." + orcamento.getCliente().getCgccpf().substring(6, 9) + "-" + orcamento.getCliente().getCgccpf().substring(9, 11));
-        } else {
-
+        // Documento formatado sem quebrar quando vem vazio (orçamentos da Fikon trazem só o nome).
+        if (UiFormat.igual(orcamento.getCliente().getNatjur(), "J")) {
             holder.img_cliente.setImageResource(R.drawable.ic_pessoaj);
-            holder.txt_Cpf.setText("Cnpj: " + orcamento.getCliente().getCgccpf().substring(0, 2) + "." + orcamento.getCliente().getCgccpf().substring(2, 5) + "." + orcamento.getCliente().getCgccpf().substring(5, 8) + "/" + orcamento.getCliente().getCgccpf().substring(8, 12) + "-" + orcamento.getCliente().getCgccpf().substring(12, 14));
+        } else {
+            holder.img_cliente.setImageResource(R.drawable.ic_pessoaf);
         }
+        holder.txt_Cpf.setText(UiFormat.documento(orcamento.getCliente().getCgccpf()));
 
-        if (orcamento.getCliente().getSexo().equals("F")) {
+        if (UiFormat.igual(orcamento.getCliente().getSexo(), "F")) {
             holder.img_cliente.setImageResource(R.drawable.ic_pessoam);
         }
 
@@ -177,6 +177,18 @@ public class OrcamentoAdapter extends RecyclerView.Adapter<OrcamentoAdapter.View
 
             holder.img_indicador.setImageResource(R.drawable.ic_indicador_concluidos);
 
+        }
+
+        // Selo de status em texto (redesign): mais fácil de ler que só o ícone.
+        String status = orcamento.getStatus();
+        if ("Pendente".equals(status)) {
+            UiFormat.status(holder.txt_status, "Pendente", "#B45309");
+        } else if ("Vencido".equals(status)) {
+            UiFormat.status(holder.txt_status, "Vencido", "#B91C1C");
+        } else if ("Concluido".equals(status)) {
+            UiFormat.status(holder.txt_status, "Concluído", "#0F766E");
+        } else {
+            UiFormat.status(holder.txt_status, status, "#6B6680");
         }
 
 
@@ -328,6 +340,7 @@ public class OrcamentoAdapter extends RecyclerView.Adapter<OrcamentoAdapter.View
         ImageView img_carrinho;
         ImageView img_espec;
         ImageView img_cache_sync;
+        TextView txt_status;
 
 
         public ViewHolder(View itemView) {
@@ -345,6 +358,7 @@ public class OrcamentoAdapter extends RecyclerView.Adapter<OrcamentoAdapter.View
             img_carrinho = itemView.findViewById(R.id.orc_adp_imgCarrinho);
             img_espec = itemView.findViewById(R.id.orc_adp_indicadorEsp);
             img_cache_sync = itemView.findViewById(R.id.orc_adp_imgCacheSync);
+            txt_status = itemView.findViewById(R.id.orc_adp_txtStatus);
 
 
 

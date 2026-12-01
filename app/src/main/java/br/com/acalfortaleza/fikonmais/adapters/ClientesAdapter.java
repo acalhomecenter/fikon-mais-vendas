@@ -58,6 +58,7 @@ import br.com.acalfortaleza.fikonmais.Orcamento_LancamentoActivity;
 import br.com.acalfortaleza.fikonmais.PedidosActivity;
 import br.com.acalfortaleza.fikonmais.Pedidos_LancamentoActivity;
 import br.com.acalfortaleza.fikonmais.R;
+import br.com.acalfortaleza.fikonmais.helper.UiFormat;
 import br.com.acalfortaleza.fikonmais.helper.ClienteHelper;
 import br.com.acalfortaleza.fikonmais.helper.CredzHelper;
 import br.com.acalfortaleza.fikonmais.models.Cliente;
@@ -122,7 +123,7 @@ public class ClientesAdapter extends RecyclerView.Adapter<ClientesAdapter.ViewHo
 
 
         if (cliente.getTipo().equals("CADASTRADO")) {
-            holder.corCliente.setBackgroundColor(Color.parseColor("#1976D2"));
+            holder.corCliente.setBackgroundColor(Color.parseColor("#3A1470"));
         } else {
             holder.corCliente.setBackgroundColor(Color.parseColor("#C8671E"));
         }
@@ -130,11 +131,11 @@ public class ClientesAdapter extends RecyclerView.Adapter<ClientesAdapter.ViewHo
         holder.cliente.setText(String.valueOf(cliente.getCodcli()) + String.valueOf(cliente.getDigcli()) + " - " + cliente.getNomcli());
 
         if (cliente.getNatjur().equals("F")) {
-            holder.cgccpf.setText("Cpf: " + cliente.getCgccpf().substring(0, 3) + "." + cliente.getCgccpf().substring(3, 6) + "." + cliente.getCgccpf().substring(6, 9) + "-" + cliente.getCgccpf().substring(9, 11));
+            holder.cgccpf.setText(UiFormat.documento(cliente.getCgccpf()));
         } else {
             holder.fantasia.setText("Fantasia: " + cliente.getFantasia());
             holder.inscricao.setText("IE: " + cliente.getInscr());
-            holder.cgccpf.setText("Cnpj: " + cliente.getCgccpf().substring(0, 2) + "." + cliente.getCgccpf().substring(2, 5) + "." + cliente.getCgccpf().substring(5, 8) + "/" + cliente.getCgccpf().substring(8, 12) + "-" + cliente.getCgccpf().substring(12, 14));
+            holder.cgccpf.setText(UiFormat.documento(cliente.getCgccpf()));
         }
 
 

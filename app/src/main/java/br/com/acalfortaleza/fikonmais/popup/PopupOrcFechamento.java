@@ -89,6 +89,8 @@ public class PopupOrcFechamento extends Activity {
     private TextInputEditText edtQtdParcelas;
     private TextInputEditText edtEntrada;
     private TextInputLayout layout_qtdParcelas;
+    /** Condição Fikon escolhida: define mínimo/máximo de parcelas e a parcela mínima. */
+    private br.com.acalfortaleza.fikonmais.models.fikon.FikonCondicao condicaoFikon;
     private TextInputLayout layout_entrada;
     private TextInputLayout layout_fase;
     private TextInputLayout layout_condicao;
@@ -206,6 +208,15 @@ public class PopupOrcFechamento extends Activity {
             @Override
             public void onClick(String item, int position) {
                 edtcondpag.setText(item);
+                if (br.com.acalfortaleza.fikonmais.helper.FikonVendasClient.ativo()) {
+                    // Com busca no select, "position" é a da lista filtrada: localiza pelo rótulo.
+                    for (int i = 0; i < mList.size(); i++) {
+                        if (item != null && item.equals(mList.get(i).toString())) {
+                            position = i;
+                            break;
+                        }
+                    }
+                }
                 if (position >= 0) {
                     String condicaoCodigoSelecionada = mList.get(position).getCondpgto();
                     String condicaoDescricaoSelecionada = mList.get(position).getDescricao();
@@ -226,6 +237,16 @@ public class PopupOrcFechamento extends Activity {
                     alteraTotal(orcamento.getItens());
                     logDiagnosticoPromocaoPrazoOrcamento("condicao_selecionada_depois_total", orcamento, condicaoCodigoSelecionada, condicaoDescricaoSelecionada);
                     exibirAvisoReajustePromocionalOrcamento(condicaoCodigoSelecionada, condicaoDescricaoSelecionada, orcamento);
+
+                    if (br.com.acalfortaleza.fikonmais.helper.FikonVendasClient.ativo()) {
+                        condicaoFikon = br.com.acalfortaleza.fikonmais.helper.FikonVendasClient.condicao(condicaoCodigoSelecionada);
+                        if (condicaoFikon != null) {
+                            // Começa no mínimo de parcelas da condição e mostra a faixa permitida.
+                            edtQtdParcelas.setText(String.valueOf(condicaoFikon.parcelasMinimo()));
+                        }
+                        layout_condicao.setError(null);
+                        validarParcelasFikon();
+                    }
 
                     if ("S".equalsIgnoreCase(mList.get(position).getTemEntrada())) {
                         edtEntrada.setEnabled(true);
@@ -381,6 +402,23 @@ public class PopupOrcFechamento extends Activity {
 
 
         edtQtdParcelas.setText("1");
+        edtQtdParcelas.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                // Avisa na hora, em vermelho, quando a quantidade sai da regra da condição.
+                if (condicaoFikon != null) {
+                    validarParcelasFikon();
+                }
+            }
+        });
         // Exibe apenas o frete base (VlFreteSelecionado), não o calculado
         // edtFrete.setText(String.valueOf(orcamento.getVlFreteSelecionado() > 0 ? orcamento.getVlFreteSelecionado() : 0.00));
         atualizarValorFrete();
@@ -429,8 +467,16 @@ public class PopupOrcFechamento extends Activity {
         btn_finalizar.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (!validarCondicao() || !validarParcelas() || !validarEntrada() || !validarParcelaZero() || !validarQtdParcelas() || !validarFase() || !validarDescontoFrete()) {
-
+                // Valida todos os campos (sem parar no primeiro) para marcar em vermelho
+                // tudo o que não respeita a condição antes de finalizar.
+                boolean condicaoOk = validarCondicao();
+                boolean parcelasOk = validarParcelas() && validarParcelaZero() && validarQtdParcelas();
+                boolean entradaOk = validarEntrada();
+                boolean faseOk = validarFase();
+                boolean freteOk = validarDescontoFrete();
+                if (!(condicaoOk && parcelasOk && entradaOk && faseOk && freteOk)) {
+                    Toast.makeText(PopupOrcFechamento.this,
+                            "Corrija os campos marcados em vermelho.", Toast.LENGTH_SHORT).show();
                 } else {
 
                     if(usuarioLogado.get("cargo").equals("AUXILIAR DE VENDAS CORPORATIVO FX U") || usuarioLogado.get("cargo").equals("AUXILIAR DE VENDAS FX U")){
@@ -1416,6 +1462,9 @@ public class PopupOrcFechamento extends Activity {
 
         txtTotal.setText(String.format("Total: %s", real.format(valorTotal.doubleValue() + valorFrete + valorServicos)));
         logDiagnosticoPromocaoPrazoOrcamento("alteraTotal", orcamento, condicao_selecionada, getDescricaoCondicaoAtual());
+        if (condicaoFikon != null && layout_qtdParcelas != null) {
+            validarParcelasFikon();
+        }
 
 
     }
@@ -1811,6 +1860,60 @@ public class PopupOrcFechamento extends Activity {
 
 
 
+    /** Total que será parcelado: itens + frete + serviços - entrada. */
+    private double totalParaParcelamento() {
+        BigDecimal valorItens = BigDecimal.ZERO;
+        if (orcamento != null && orcamento.getItens() != null) {
+            for (ItemOrcamento item : orcamento.getItens()) {
+                valorItens = valorItens.add(getValorLiquidoItemOrcamento(item));
+            }
+        }
+        double frete = 0d;
+        double entrada = 0d;
+        try {
+            if (edtFrete.getText() != null && !edtFrete.getText().toString().trim().isEmpty()) {
+                frete = Double.parseDouble(edtFrete.getText().toString().replace(",", "."));
+            }
+            if (edtEntrada.getText() != null && !edtEntrada.getText().toString().trim().isEmpty()) {
+                entrada = Double.parseDouble(edtEntrada.getText().toString().replace(",", "."));
+            }
+        } catch (NumberFormatException ignore) {
+        }
+        return Math.max(0d, valorItens.doubleValue() + frete + getServicosFreteValue() - entrada);
+    }
+
+    /**
+     * Regra da condição Fikon: mínimo e máximo de parcelas, sempre com a parcela mínima.
+     * Erro em vermelho no campo; quando está ok, mostra a faixa permitida como ajuda.
+     */
+    private boolean validarParcelasFikon() {
+        if (condicaoFikon == null || layout_qtdParcelas == null) {
+            return true;
+        }
+        double total = totalParaParcelamento();
+        String texto = edtQtdParcelas.getText() == null ? "" : edtQtdParcelas.getText().toString().trim();
+        int quantidade;
+        try {
+            quantidade = texto.isEmpty() ? 0 : Integer.parseInt(texto);
+        } catch (NumberFormatException e) {
+            quantidade = 0;
+        }
+        String erro = quantidade <= 0
+                ? "Informe a qtd. de parcelas"
+                : condicaoFikon.validarParcelas(quantidade, total);
+        if (erro != null) {
+            layout_qtdParcelas.setHelperText(null);
+            layout_qtdParcelas.setErrorEnabled(true);
+            layout_qtdParcelas.setError(erro);
+            return false;
+        }
+        layout_qtdParcelas.setError(null);
+        layout_qtdParcelas.setErrorEnabled(false);
+        layout_qtdParcelas.setHelperTextEnabled(true);
+        layout_qtdParcelas.setHelperText(condicaoFikon.dicaParcelas(total));
+        return true;
+    }
+
     public Boolean validarParcelas() {
 
         if (edtQtdParcelas.getText() == null || edtQtdParcelas.getText().toString().isEmpty()) {
@@ -1825,6 +1928,9 @@ public class PopupOrcFechamento extends Activity {
     }
 
     public Boolean validarQtdParcelas() {
+        if (condicaoFikon != null) {
+            return validarParcelasFikon();
+        }
 
         double parcelas = Double.parseDouble(edtQtdParcelas.getText().toString());
         if (parcelas > 10) {
@@ -1842,6 +1948,9 @@ public class PopupOrcFechamento extends Activity {
     }
 
     public Boolean validarParcelaZero() {
+        if (edtQtdParcelas.getText() == null || edtQtdParcelas.getText().toString().trim().isEmpty()) {
+            return false;
+        }
 
         double parcelas = Double.parseDouble(edtQtdParcelas.getText().toString());
         if (parcelas == 0) {

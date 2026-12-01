@@ -1,176 +1,211 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    Item da lista de orçamentos (redesign). Mesmos IDs e tipos que o OrcamentoAdapter usa;
+    novo: orc_adp_txtStatus (selo de status em texto, preenchido pelo adapter).
+-->
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:background="@color/icons"
-    android:layout_marginLeft="8dp"
-    android:layout_marginRight="8dp"
-    android:layout_marginBottom="16dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="2dp"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="6dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="6dp"
+    android:foreground="?android:attr/selectableItemBackground"
+    app:cardBackgroundColor="@color/surface"
+    app:cardCornerRadius="18dp"
+    app:cardElevation="1dp">
 
-
-  <androidx.constraintlayout.widget.ConstraintLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content">
-
-    <ImageView
-        android:id="@+id/orc_adp_imgCarrinho"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
-        android:layout_marginTop="32dp"
-        android:src="@drawable/vtex"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/orc_adp_numorc" />
-
-    <ImageView
-        android:id="@+id/orc_adp_indicadorEsp"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="16dp"
-        android:src="@drawable/ic_adap_especif"
-        app:layout_constraintBottom_toTopOf="@+id/orc_adp_txtconsultor"
-        app:layout_constraintEnd_toStartOf="@+id/orc_adp_imgCarrinho"
-        app:layout_constraintHorizontal_bias="1.0"
-        app:layout_constraintStart_toEndOf="@+id/orc_adp_txtcpf"
-        app:layout_constraintTop_toBottomOf="@+id/orc_adp_txtcliente" />
-
-    <TextView
-        android:id="@+id/orc_adp_numorc"
-        android:layout_width="wrap_content"
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:text="Nº ORC.: 228350"
-        android:textColor="@color/primary_text"
-        android:textSize="20sp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:padding="14dp">
 
-    <ImageView
-        android:id="@+id/orc_adp_imgCacheSync"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:layout_marginStart="8dp"
-        android:src="@drawable/ic_sync_cache"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/orc_adp_numorc"
-        app:layout_constraintStart_toEndOf="@+id/orc_adp_numorc"
-        app:layout_constraintTop_toTopOf="@+id/orc_adp_numorc" />
+        <!-- Cliente -->
+        <ImageView
+            android:id="@+id/orc_adp_imgCliente"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_avatar"
+            android:importantForAccessibility="no"
+            android:padding="8dp"
+            android:src="@drawable/ic_pessoam"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-    <TextView
-        android:id="@+id/orc_adp_txtcliente"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="5dp"
+        <TextView
+            android:id="@+id/orc_adp_txtcliente"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="2"
+            android:textColor="@color/primary_text"
+            android:textSize="15sp"
+            app:layout_constraintEnd_toStartOf="@+id/orc_adp_statusBox"
+            app:layout_constraintStart_toEndOf="@+id/orc_adp_imgCliente"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Maria Exemplo da Silva" />
 
-        android:text="Jefferson Di Paulo Martins Almeida Arauj "
-        android:textSize="14sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/orc_adp_imgCliente"
-        app:layout_constraintTop_toBottomOf="@+id/orc_adp_numorc" />
+        <TextView
+            android:id="@+id/orc_adp_txtcpf"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="8dp"
+            android:textColor="@color/secondary_text"
+            android:textSize="12sp"
+            app:layout_constraintEnd_toStartOf="@+id/orc_adp_statusBox"
+            app:layout_constraintStart_toEndOf="@+id/orc_adp_imgCliente"
+            app:layout_constraintTop_toBottomOf="@+id/orc_adp_txtcliente"
+            tools:text="Cpf: 123.456.789-09" />
 
+        <!-- Status: ícone antigo + selo em texto -->
+        <LinearLayout
+            android:id="@+id/orc_adp_statusBox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
-    <TextView
-        android:id="@+id/orc_adp_txtvalidade"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="8dp"
-        android:text="Válidade: 19/02/2019"
-        android:textColor="@color/primary_text"
-        android:textSize="12sp"
-        app:layout_constraintEnd_toStartOf="@+id/orc_adp_indicador"
-        app:layout_constraintHorizontal_bias="1.0"
-        app:layout_constraintStart_toEndOf="@+id/orc_adp_numorc"
-        app:layout_constraintTop_toTopOf="parent" />
+            <ImageView
+                android:id="@+id/orc_adp_indicador"
+                android:visibility="gone"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/fundo_bt_flutuante_orange" />
 
-    <TextView
-        android:id="@+id/orc_adp_txtcpf"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:text="Cpf: 672.081.773-68"
-        app:layout_constraintStart_toEndOf="@+id/orc_adp_imgCliente"
-        app:layout_constraintTop_toBottomOf="@+id/orc_adp_txtcliente" />
+            <TextView
+                android:id="@+id/orc_adp_txtStatus"
+                style="@style/Fikon.StatusChip"
+                android:visibility="gone"
+                tools:text="Pendente"
+                tools:visibility="visible" />
+        </LinearLayout>
 
-    <TextView
-        android:id="@+id/orc_adp_txttotal"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="8dp"
-        android:text="R$ 1.000,00"
-        android:textColor="@color/primary"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/orc_adp_txtconsultor"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/orc_adp_txtmargem" />
+        <View
+            android:id="@+id/orc_adp_divisor"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_marginTop="12dp"
+            android:background="@color/divider"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/orc_adp_barrier" />
 
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/orc_adp_barrier"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierDirection="bottom"
+            app:constraint_referenced_ids="orc_adp_imgCliente,orc_adp_txtcpf" />
 
-    <ImageView
-        android:id="@+id/orc_adp_indicador"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="5dp"
-        android:src="@drawable/fundo_bt_flutuante_orange"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        <!-- Número e validade -->
+        <TextView
+            android:id="@+id/orc_adp_numorc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/secondary_text"
+            android:textSize="13sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/orc_adp_divisor"
+            tools:text="Nº Orc.: 47400001" />
 
-    <ImageView
-        android:id="@+id/orc_adp_imgCliente"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:src="@drawable/ic_pessoam"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/orc_adp_numorc" />
+        <ImageView
+            android:id="@+id/orc_adp_imgCacheSync"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginStart="6dp"
+            android:contentDescription="Itens pendentes de sincronização"
+            android:src="@drawable/ic_sync_cache"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@+id/orc_adp_numorc"
+            app:layout_constraintStart_toEndOf="@+id/orc_adp_numorc"
+            app:layout_constraintTop_toTopOf="@+id/orc_adp_numorc" />
 
+        <TextView
+            android:id="@+id/orc_adp_txtvalidade"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/secondary_text"
+            android:textSize="12sp"
+            app:layout_constraintBaseline_toBaselineOf="@+id/orc_adp_numorc"
+            app:layout_constraintEnd_toEndOf="parent"
+            tools:text="Válidade 30/11/2026" />
 
-    <TextView
-        android:id="@+id/orc_adp_txtmargem"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        <!-- Total e margem -->
+        <TextView
+            android:id="@+id/orc_adp_txttotal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/primary"
+            android:textSize="20sp"
+            app:layout_constraintEnd_toStartOf="@+id/orc_adp_txtmargem"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/orc_adp_numorc"
+            tools:text="Total: R$ 1.132,20" />
 
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:text="Margem: 35,32%"
-        android:textColor="@color/primary"
-        app:layout_constraintStart_toEndOf="@+id/orc_adp_imgCliente"
-        app:layout_constraintTop_toBottomOf="@+id/orc_adp_txtcpf" />
+        <TextView
+            android:id="@+id/orc_adp_txtmargem"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="12sp"
+            app:layout_constraintBaseline_toBaselineOf="@+id/orc_adp_txttotal"
+            app:layout_constraintEnd_toEndOf="parent"
+            tools:text="Margem: 33,20%" />
 
-    <TextView
-        android:id="@+id/orc_adp_txtconsultor"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
-        android:layout_marginEnd="5dp"
-        android:layout_marginBottom="5dp"
-        android:text="Consultor: Jefferson Di Paulo"
-        android:textSize="12sp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/orc_adp_txtmargem" />
+        <!-- Rodapé: consultor e marcadores -->
+        <TextView
+            android:id="@+id/orc_adp_txtconsultor"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/secondary_text"
+            android:textSize="12sp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/orc_adp_indicadorEsp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/orc_adp_txttotal"
+            tools:text="Consultor: João Consultor" />
 
+        <ImageView
+            android:id="@+id/orc_adp_indicadorEsp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="Com especificador"
+            android:src="@drawable/ic_adap_especif"
+            app:layout_constraintBottom_toBottomOf="@+id/orc_adp_txtconsultor"
+            app:layout_constraintEnd_toStartOf="@+id/orc_adp_imgCarrinho"
+            app:layout_constraintTop_toTopOf="@+id/orc_adp_txtconsultor" />
 
-  </androidx.constraintlayout.widget.ConstraintLayout>
+        <ImageView
+            android:id="@+id/orc_adp_imgCarrinho"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="Carrinho gerado"
+            android:src="@drawable/vtex"
+            app:layout_constraintBottom_toBottomOf="@+id/orc_adp_txtconsultor"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/orc_adp_txtconsultor" />
 
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.cardview.widget.CardView>

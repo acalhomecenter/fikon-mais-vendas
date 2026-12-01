@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Botão secundário (tonal): fundo lilás suave, texto na cor da marca. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#1F3A1470">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/primary_soft" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+</ripple>

@@ -9,7 +9,8 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:theme="@style/AppTheme.AppBarOverlay">
+        android:theme="@style/AppTheme.AppBarOverlay"
+        app:elevation="0dp">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -34,18 +35,17 @@
 
     <include layout="@layout/content_main" />
 
+    <!-- Sugestões: mesmo botão e mesmo destino, agora com ícone e cor da marca. -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/floatCadastrar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginBottom="16dp"
-        android:layout_marginRight="16dp"
-        app:fabSize="mini"
-        android:elevation="6dp"
-        app:srcCompat="@drawable/ic_float"
-        android:paddingBottom="16dp"
-        android:textColor="#FFFFFF"
-        android:textSize="40sp" />
+        android:layout_margin="20dp"
+        android:contentDescription="Enviar sugestão"
+        app:backgroundTint="@color/accent"
+        app:fabSize="normal"
+        app:srcCompat="@drawable/ic_lightbulb"
+        app:tint="@color/icons" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

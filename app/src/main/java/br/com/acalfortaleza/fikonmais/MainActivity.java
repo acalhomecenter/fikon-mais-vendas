@@ -111,8 +111,34 @@ public class MainActivity extends AppCompatActivity
     private List<Pedidos> pedidoSalvo = new ArrayList<>();
     private List<Cliente> clienteSalvo = new ArrayList<>();
 
-
-
+    /** Cabeçalho da home: saudação pelo horário, data por extenso e loja do consultor. */
+    private void preencherSaudacao() {
+        TextView saudacao = findViewById(R.id.txtSaudacao);
+        TextView info = findViewById(R.id.txtSaudacaoInfo);
+        TextView loja = findViewById(R.id.txtSaudacaoLoja);
+        if (saudacao == null) {
+            return;
+        }
+        int hora = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        String periodo = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
+        String nome = usuarioLogado == null ? null : usuarioLogado.get("nome");
+        String primeiroNome = "";
+        if (nome != null && !nome.trim().isEmpty()) {
+            String primeiro = nome.trim().split("\\s+")[0].toLowerCase(new java.util.Locale("pt", "BR"));
+            primeiroNome = Character.toUpperCase(primeiro.charAt(0)) + primeiro.substring(1);
+        }
+        saudacao.setText(primeiroNome.isEmpty() ? periodo + "!" : periodo + ", " + primeiroNome);
+        if (info != null) {
+            String data = new java.text.SimpleDateFormat("EEEE, d 'de' MMMM",
+                    new java.util.Locale("pt", "BR")).format(new java.util.Date());
+            info.setText(data);
+        }
+        String filial = usuarioLogado == null ? null : usuarioLogado.get("filial");
+        if (loja != null && filial != null && !filial.trim().isEmpty() && !"null".equals(filial)) {
+            loja.setText(filial.trim());
+            loja.setVisibility(View.VISIBLE);
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -140,6 +166,7 @@ public class MainActivity extends AppCompatActivity
 
         TextView txtVersionName = findViewById(R.id.txtVersionName);
         txtVersionName.setText("v" + BuildConfig.VERSION_NAME);
+        preencherSaudacao();
 
         FloatingActionButton fab = findViewById(R.id.floatCadastrar);
         fab.setOnClickListener(new View.OnClickListener() {

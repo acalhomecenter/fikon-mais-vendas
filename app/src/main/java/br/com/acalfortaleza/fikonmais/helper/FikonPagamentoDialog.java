@@ -46,11 +46,11 @@ public final class FikonPagamentoDialog {
         }
 
         final int minimo = condicao.parcelasMinimo();
-        int maximo = condicao.parcelasMaximo();
-        // Respeita o valor mínimo da parcela da condição.
-        if (condicao.valorMinimoDaParcela > 0) {
-            int porValor = (int) Math.floor(total / condicao.valorMinimoDaParcela);
-            maximo = Math.max(minimo, Math.min(maximo, porValor));
+        // Máximo da condição limitado pelo valor mínimo da parcela.
+        int maximo = condicao.parcelasMaximoParaTotal(total);
+        if (maximo < minimo) {
+            Toast.makeText(activity, condicao.validarParcelas(minimo, total), Toast.LENGTH_LONG).show();
+            return;
         }
 
         if (maximo <= minimo) {
@@ -82,7 +82,7 @@ public final class FikonPagamentoDialog {
         layout.addView(spinner);
 
         new AlertDialog.Builder(activity)
-                .setTitle(condicao.nome)
+                .setTitle(condicao.rotulo())
                 .setView(layout)
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Confirmar", (dialog, which) -> {
@@ -95,7 +95,7 @@ public final class FikonPagamentoDialog {
     private static List<Financeiro> financeiro(FikonCondicao condicao, double total, int parcelas) {
         Financeiro fin = new Financeiro();
         fin.setCondpgto(String.valueOf(condicao.chave));
-        fin.setCondicao(condicao.nome);
+        fin.setCondicao(condicao.rotulo());
         fin.setEvento(condicao.nomeTipoDocumento());
         fin.setValor(Math.round(total * 100d) / 100d);
         fin.setQtprc(parcelas);
@@ -107,6 +107,6 @@ public final class FikonPagamentoDialog {
 
     private static String descricao(FikonCondicao condicao, double total, int parcelas) {
         NumberFormat real = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
-        return condicao.nome + ": " + parcelas + "x de " + real.format(total / parcelas);
+        return condicao.rotulo() + ": " + parcelas + "x de " + real.format(total / parcelas);
     }
 }

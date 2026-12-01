@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 
 import br.com.acalfortaleza.fikonmais.R;
+import br.com.acalfortaleza.fikonmais.helper.UiFormat;
 import br.com.acalfortaleza.fikonmais.helper.LoginHelper;
 import br.com.acalfortaleza.fikonmais.helper.PedidosHelper;
 import br.com.acalfortaleza.fikonmais.interfaces.RecyclerViewOnClickListenerHack;
@@ -106,15 +107,14 @@ public class PedidosAdapter extends RecyclerView.Adapter<PedidosAdapter.ViewHold
         holder.txt_Cliente.setText(pedido.getCliente().getNomcli());
         holder.txt_consultor.setText("Consultor: " + pedido.getConsultor());
 
-        if (pedido.getCliente().getNatjur().equals("F")) {
-            holder.img_cliente.setImageResource(R.drawable.ic_pessoaf);
-            holder.txt_Cpf.setText("Cpf: " + pedido.getCliente().getCgccpf().substring(0, 3) + "." + pedido.getCliente().getCgccpf().substring(3, 6) + "." + pedido.getCliente().getCgccpf().substring(6, 9) + "-" + pedido.getCliente().getCgccpf().substring(9, 11));
-        } else {
+        if (UiFormat.igual(pedido.getCliente().getNatjur(), "J")) {
             holder.img_cliente.setImageResource(R.drawable.ic_pessoaj);
-            holder.txt_Cpf.setText("Cnpj: " + pedido.getCliente().getCgccpf().substring(0, 2) + "." + pedido.getCliente().getCgccpf().substring(2, 5) + "." + pedido.getCliente().getCgccpf().substring(5, 8) + "/" + pedido.getCliente().getCgccpf().substring(8, 12) + "-" + pedido.getCliente().getCgccpf().substring(12, 14));
+        } else {
+            holder.img_cliente.setImageResource(R.drawable.ic_pessoaf);
         }
+        holder.txt_Cpf.setText(UiFormat.documento(pedido.getCliente().getCgccpf()));
 
-        if (pedido.getCliente().getSexo().equals("F")) {
+        if (UiFormat.igual(pedido.getCliente().getSexo(), "F")) {
             holder.img_cliente.setImageResource(R.drawable.ic_pessoam);
         }
 
@@ -176,6 +176,29 @@ public class PedidosAdapter extends RecyclerView.Adapter<PedidosAdapter.ViewHold
 
         }
 
+        // Selo de status em texto (redesign), na mesma regra dos ícones acima.
+        switch (pedido.getCodStatus()) {
+            case 1:
+            case 2:
+                UiFormat.status(holder.txt_status, "Aguardando liberação", "#B45309");
+                break;
+            case 3:
+                UiFormat.status(holder.txt_status, "Aguardando caixa", "#C2410C");
+                break;
+            case 5:
+                UiFormat.status(holder.txt_status, "Pendente", "#B45309");
+                break;
+            case 6:
+                UiFormat.status(holder.txt_status, "Concluído", "#0F766E");
+                break;
+            case 8:
+                UiFormat.status(holder.txt_status, "Parcial", "#4338CA");
+                break;
+            default:
+                UiFormat.status(holder.txt_status, pedido.getStatus(), "#6B6680");
+                break;
+        }
+
 
         if (pedido.getPmargRent() > 0) {
             holder.txt_margem.setText("Margem: " + df.format(pedido.getPmargRent()) + "%");
@@ -203,7 +226,7 @@ public class PedidosAdapter extends RecyclerView.Adapter<PedidosAdapter.ViewHold
             e.printStackTrace();
         }
 
-        if(pedido.getLote().equals("")){
+        if(pedido.getLote() == null || pedido.getLote().equals("")){
             holder.txt_lote.setText("");
         }else{
             holder.txt_lote.setText("Lote: "+pedido.getLote());
@@ -222,7 +245,7 @@ public class PedidosAdapter extends RecyclerView.Adapter<PedidosAdapter.ViewHold
             holder.img_transf.setVisibility(View.INVISIBLE);
         }
 
-        if(pedido.getEncomenda().equals("E")){
+        if("E".equals(pedido.getEncomenda())){
             holder.img_encomenda.setVisibility(View.VISIBLE);
         }else{
             holder.img_encomenda.setVisibility(View.INVISIBLE);
@@ -482,6 +505,7 @@ public class PedidosAdapter extends RecyclerView.Adapter<PedidosAdapter.ViewHold
         TextView VendaPerfeitaTicket;
         TextView VendaPerfeitaDesconto;
         TextView VendaPerfeitaEntrega;
+        TextView txt_status;
 
         public ViewHolder(View itemView) {
             super(itemView);
@@ -507,6 +531,7 @@ public class PedidosAdapter extends RecyclerView.Adapter<PedidosAdapter.ViewHold
             VendaPerfeitaTicket = itemView.findViewById(R.id.AdapterPedidos_VendaPerfeitaTicket);
             VendaPerfeitaDesconto = itemView.findViewById(R.id.AdapterPedidos_VendaPerfeitaDesconto);
             VendaPerfeitaEntrega = itemView.findViewById(R.id.AdapterPedidos_VendaPerfeitaEntrega);
+            txt_status = itemView.findViewById(R.id.ped_adp_txtStatus);
 
             itemView.setOnClickListener(this);
 

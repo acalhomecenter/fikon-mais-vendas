@@ -348,10 +348,8 @@ public final class FikonVendasClient {
                     }
                     String chave = String.valueOf(condicao.chave);
                     CONDICOES.put(chave, condicao);
-                    CondPagamento cond = new CondPagamento();
-                    cond.setCondpgto(chave);
-                    cond.setDescricao(condicao.nome);
-                    lista.add(cond);
+                    // Aparece no select como "Boleto - 280003" (nome do tipo - chave).
+                    lista.add(br.com.acalfortaleza.fikonmais.models.fikon.FikonCondPagamento.de(condicao));
                 }
             }
         }
